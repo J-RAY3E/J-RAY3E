@@ -81,7 +81,7 @@ def render_frame(k):
     body = left + right[::-1]
     _poly(d, body, 188)
     # dorsal mane: flowing crest tufts swept back along the spine
-    for idx, t in enumerate(np.linspace(0.16, 0.94, 24)):
+    for idx, t in enumerate(np.linspace(0.05, 0.94, 32)):
         x, y = _body_pt(t, ph)
         x2, y2 = _body_pt(min(1, t + 0.01), ph)
         dx, dy = x2 - x, y2 - y
@@ -95,7 +95,7 @@ def render_frame(k):
         _poly(d, [(bx - 1.8, by + 1.3), (bx - 2.6 + sway, by - h), (bx + 1.5, by + 1.1), (bx - 0.6, by - h * 0.4)], 192)
     # pale segmented belly strip along the underside (sparser ink, dense separators after)
     b_left, b_right = [], []
-    for t in np.linspace(0.28, 0.96, 46):
+    for t in np.linspace(0.05, 0.96, 64):
         x, y = _body_pt(t, ph)
         x2, y2 = _body_pt(min(1, t + 0.01), ph)
         dx, dy = x2 - x, y2 - y
@@ -108,7 +108,7 @@ def render_frame(k):
         b_right.append((cxp + nx * w * 0.34, cyp + ny * w * 0.34))
     _poly(d, b_left + b_right[::-1], 95)
     # belly bands (dark arcs)
-    for t in np.linspace(0.26, 0.85, 14):
+    for t in np.linspace(0.08, 0.88, 24):
         x, y = _body_pt(t, ph)
         x2, y2 = _body_pt(t + 0.01, ph)
         dx, dy = x2 - x, y2 - y
@@ -129,20 +129,49 @@ def render_frame(k):
         off = 0.55 * math.sin(i * 2.3)
         sx, sy = x + nx * (thick(t) * 0.35 + 0.5) + dx / ln * off, y + ny * (thick(t) * 0.35 + 0.5) + dy / ln * off
         _line(d, [(sx, sy), (sx + 0.8 * dx / ln + 0.25 * nx, sy + 0.8 * dy / ln + 0.25 * ny)], 0.3, 132)
+    # --- tail detail: chevron scales over the tail, profiled underside finlets, arrow tip ---
+    for i, t in enumerate(np.linspace(0.03, 0.30, 26)):
+        x, y = _body_pt(t, ph)
+        x2, y2 = _body_pt(min(1, t + 0.01), ph)
+        dx, dy = x2 - x, y2 - y
+        ln = math.hypot(dx, dy) or 1
+        ux, uy = dx / ln, dy / ln
+        nx, ny = -dy / ln, dx / ln
+        if ny > 0: nx, ny = -nx, -ny
+        w = thick(t)
+        for sgn in (-1, 1):
+            ox, oy = x + nx * (-sgn) * w * 0.45, y + ny * (-sgn) * w * 0.45
+            fill_v = int(125 + 45 * math.sin(i * 2.7 + sgn))
+            _line(d, [(ox - ux * 0.55, oy - uy * 0.55), (ox + ux * 0.25 - nx * sgn * 0.3, oy + uy * 0.25 - ny * sgn * 0.3)], 0.38, fill_v)
+    for t in np.linspace(0.06, 0.55, 16):
+        x, y = _body_pt(t, ph)
+        x2, y2 = _body_pt(min(1, t + 0.01), ph)
+        dx, dy = x2 - x, y2 - y
+        ln = math.hypot(dx, dy) or 1
+        nx, ny = dy / ln, -dx / ln
+        if ny < 0: nx, ny = -nx, -ny
+        w = thick(t)
+        bx, by = x + nx * w * 0.95, y + ny * w * 0.95
+        sway = 0.4 * math.sin(ph * 2 + t * 12)
+        _poly(d, [(bx - 0.85, by - 0.35), (bx + 0.95, by - 0.2), (bx - 1.7 + sway, by + 1.15)], 205)
+    tipx, tipy = _body_pt(0.015, ph)
+    _poly(d, [(tipx + 1.2, tipy - 1.3), (tipx - 2.6, tipy + 0.15), (tipx + 1.2, tipy + 1.5)], 218)
     # ---------------- Shenron legs with claws (no wings) ----------------
     def leg(t0, phase_off, scale, dim):
         bx, by = _body_pt(t0, ph)
-        swing = 0.85 * math.sin(ph + phase_off)
+        swing = 1.1 * math.sin(ph + phase_off)
         hip = (bx, by + thick(t0) * 0.35)
-        knee = (bx - 1.6 * scale + swing * 0.4, hip[1] + 2.6 * scale)
-        ankle = (knee[0] + 4.2 * scale + swing, knee[1] + 1.9 * scale)
-        _ribbon(d, [hip, knee, ankle], 1.7 * scale, dim)
+        knee = (bx - 2.2 * scale + swing * 0.4, hip[1] + 4.2 * scale)
+        ankle = (knee[0] + 6.0 * scale + swing, knee[1] + 2.8 * scale)
+        _ribbon(d, [hip, knee], 2.3 * scale, dim)
+        _ribbon(d, [knee, ankle], 1.75 * scale, dim)
         for j in range(3):
-            _ribbon(d, [ankle, (ankle[0] + (3.2 - j * 0.5) * scale, ankle[1] + (1.5 - j * 0.8) * scale)], 1.05 * scale, 255)
-    leg(0.38, 0.0, 0.78, 198)
-    leg(0.44, 0.7, 0.9, 242)
-    leg(0.74, 1.9, 0.75, 198)
-    leg(0.80, 2.6, 0.86, 245)
+            _ribbon(d, [ankle, (ankle[0] + (4.2 - j * 0.7) * scale + swing * 0.3,
+                                ankle[1] + (2.0 - j * 1.2) * scale)], 1.25 * scale, 255)
+    leg(0.38, 0.0, 1.2, 198)
+    leg(0.45, 0.7, 1.42, 245)
+    leg(0.74, 1.9, 1.15, 198)
+    leg(0.81, 2.6, 1.38, 248)
     # ---------------- Shenron head: big attached face, antlers, barbels, mane ----------------
     hx, hy = _body_pt(1.0, ph)
     hx += 2
@@ -205,13 +234,15 @@ def render_frame(k):
     _ribbon(d, [(hx + 5.6, hy - 7.0), (hx + 3.4, hy - 10.0)], 1.05, 232)
     _ribbon(d, [(hx + 6.6, hy - 6.2), (hx + 9.0, hy - 8.8)], 1.0, 232)
     # thick flowing barbels (filled ribbons), rooted inside the snout and chin
-    _ribbon(d, [(hx + 17.5, hy - 1.2), (hx + 11.0, hy - 6.0 + sw1), (hx + 1.0, hy - 10.4 + sw2), (hx - 9.0, hy - 11.6 + sw1)], 0.65, 245)
-    _ribbon(d, [(hx + 15.5, hy + 0.2), (hx + 8.0, hy - 4.5 + sw2), (hx - 2.0, hy - 8.6 + sw1), (hx - 12.0, hy - 11.0 + sw2)], 0.55, 232)
-    _ribbon(d, [(hx + 16.5, hy + 2.2), (hx + 7.0, hy + 4.6 + sw2), (hx - 3.0, hy + 4.4 + sw1), (hx - 10.0, hy + 5.8 + sw2)], 0.6, 225)
-    # thick beard strands under the chin
-    _ribbon(d, [(hx + 7.5, hy + 4.0), (hx + 0.5, hy + 6.2 + sw2), (hx - 6.5, hy + 5.8 + sw1)], 1.15, 225)
-    _ribbon(d, [(hx + 11.0, hy + 3.8), (hx + 4.0, hy + 6.8 + sw1), (hx - 3.5, hy + 7.2 + sw2)], 1.0, 215)
-    _ribbon(d, [(hx + 4.5, hy + 4.2), (hx - 1.5, hy + 7.4 + sw1), (hx - 8.5, hy + 7.0 + sw2)], 0.95, 205)
+    _ribbon(d, [(hx + 17.5, hy - 1.2), (hx + 11.0, hy - 6.0 + sw1), (hx + 1.0, hy - 10.4 + sw2), (hx - 9.0, hy - 11.8 + sw1), (hx - 18.0, hy - 12.2 + sw2)], 0.65, 245)
+    _ribbon(d, [(hx + 15.5, hy + 0.2), (hx + 8.0, hy - 4.5 + sw2), (hx - 2.0, hy - 8.6 + sw1), (hx - 12.0, hy - 11.0 + sw2), (hx - 19.0, hy - 11.2 + sw1)], 0.55, 232)
+    _ribbon(d, [(hx + 16.5, hy + 2.2), (hx + 7.0, hy + 4.6 + sw2), (hx - 3.0, hy + 4.4 + sw1), (hx - 11.0, hy + 5.8 + sw2), (hx - 17.0, hy + 6.8 + sw1)], 0.6, 225)
+    # prominent beard: solid jagged fan under the chin + long thick strands streaming back
+    _poly(d, [(hx + 9.0, hy + 3.8), (hx + 2.0, hy + 7.6 + sw2), (hx - 7.0, hy + 8.6 + sw1), (hx - 3.0, hy + 4.8), (hx + 3.0, hy + 4.0)], 195)
+    _ribbon(d, [(hx + 7.5, hy + 4.2), (hx - 1.0, hy + 8.2 + sw2), (hx - 10.0, hy + 8.8 + sw1), (hx - 15.0, hy + 8.2 + sw2)], 1.25, 228)
+    _ribbon(d, [(hx + 11.0, hy + 4.0), (hx + 4.0, hy + 8.6 + sw1), (hx - 5.0, hy + 9.8 + sw2), (hx - 12.0, hy + 9.4 + sw1)], 1.1, 215)
+    _ribbon(d, [(hx + 4.5, hy + 4.4), (hx - 2.0, hy + 9.4 + sw1), (hx - 11.0, hy + 10.2 + sw2)], 1.0, 205)
+    _ribbon(d, [(hx + 13.0, hy + 3.6), (hx + 7.0, hy + 7.6 + sw2), (hx - 1.0, hy + 9.0 + sw1)], 0.9, 235)
     # ---------------- downsample into ASCII ----------------
     hi = np.asarray(img, dtype=np.float32) / 255.0
     arr = hi.reshape(ROWS, SY, COLS, SX).mean(axis=(1, 3))
