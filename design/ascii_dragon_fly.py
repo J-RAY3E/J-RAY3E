@@ -49,8 +49,8 @@ def _body_pt(t, ph):
     """Centre line from tail (t=0, x=4) to neck (t=1, x=132)."""
     x = X_TAIL + t * BODY_SPAN
     # long serpentine wave, tail sways more
-    amp = 0.9 + 1.15 * math.sin(math.pi * min(1, t * 1.35))
-    y = 13.9 - 2.2 * t + amp * math.sin(t * math.pi * 3.2 + ph + 0.5) + 0.8 * (1 - t) * math.sin(ph * 2 + t * 10)
+    amp = 0.75 + 0.95 * math.sin(math.pi * min(1, t * 1.35))
+    y = 13.4 - 2.0 * t + amp * math.sin(t * math.pi * 3.2 + ph + 0.5) + 0.75 * (1 - t) * math.sin(ph * 2 + t * 10)
     return x, y
 
 
@@ -63,12 +63,12 @@ def render_frame(k):
     ts = np.linspace(0, 1, 140)
     pts = [_body_pt(t, ph) for t in ts]
     def thick(t):
-        # uniform thick body: tail tapers in, torso stays full, neck barely slims
+        # extra-thick uniform body: short tail taper, then full torso, neck stays thick
         if t < 0.25:
-            return 0.8 + 1.8 * (t / 0.25) ** 0.8
+            return 0.9 + 2.1 * (t / 0.25) ** 0.8
         if t < 0.88:
-            return 2.6 + 0.85 * math.sin((t - 0.25) / 0.63 * math.pi)
-        return 2.75 - 0.55 * ((t - 0.88) / 0.12)
+            return 3.0 + 0.85 * math.sin((t - 0.25) / 0.63 * math.pi)
+        return 3.15 - 0.6 * ((t - 0.88) / 0.12)
     left, right = [], []
     for t, (x, y) in zip(ts, pts):
         x2, y2 = _body_pt(min(1, t + 0.01), ph)
@@ -146,25 +146,30 @@ def render_frame(k):
     # neck join overlapping the body end
     _ellipse(d, hx, hy, 5.0, 3.4, 192)
     # skull + elongated snout (bigger face)
-    _poly(d, [(hx - 2.5, hy - 2.6), (hx + 2.0, hy - 4.2), (hx + 8.0, hy - 3.8), (hx + 14.0, hy - 2.8), (hx + 20.0, hy - 1.4), (hx + 22.5, hy - 0.2), (hx + 19.5, hy + 0.6), (hx + 10.0, hy + 0.9), (hx + 3.0, hy + 1.2), (hx - 1.5, hy + 0.7)], 252)
+    _poly(d, [(hx - 2.5, hy - 2.6), (hx + 2.0, hy - 4.2), (hx + 8.0, hy - 3.8), (hx + 14.0, hy - 2.8), (hx + 20.0, hy - 1.4), (hx + 22.5, hy - 0.2), (hx + 19.5, hy + 0.6), (hx + 10.0, hy + 0.9), (hx + 3.0, hy + 1.2), (hx - 1.5, hy + 0.7)], 215)
     # lower jaw, open
-    _poly(d, [(hx + 0.5, hy + 1.4), (hx + 7.0, hy + 1.9), (hx + 14.0, hy + 2.3), (hx + 19.8, hy + 3.0), (hx + 17.8, hy + 4.2), (hx + 9.0, hy + 4.4), (hx + 2.0, hy + 3.4)], 234)
+    _poly(d, [(hx + 0.5, hy + 1.4), (hx + 7.0, hy + 1.9), (hx + 14.0, hy + 2.3), (hx + 19.8, hy + 3.0), (hx + 17.8, hy + 4.2), (hx + 9.0, hy + 4.4), (hx + 2.0, hy + 3.4)], 205)
     # fierce brow ridge + brow spike
     _poly(d, [(hx + 3.4, hy - 3.6), (hx + 9.6, hy - 2.4), (hx + 8.4, hy - 1.2), (hx + 3.8, hy - 1.9)], 150)
+    _line(d, [(hx + 3.2, hy - 3.4), (hx + 6.5, hy - 2.8), (hx + 9.8, hy - 2.1)], 0.8, 60)
     _line(d, [(hx + 4.2, hy - 3.3), (hx + 1.6, hy - 5.8)], 1.1, 248)
     # eye: large dark socket, bright iris, slit pupil (carved wider at cell resolution)
-    eye_cx, eye_cy = hx + 6.6, hy - 1.5
-    _ellipse(d, eye_cx, eye_cy, 2.0, 1.05, 35)
-    _ellipse(d, eye_cx, eye_cy, 1.25, 0.65, 255)
+    eye_cx, eye_cy = hx + 6.6, hy - 1.4
+    _ellipse(d, eye_cx, eye_cy, 2.1, 1.15, 45)
+    _ellipse(d, eye_cx + 0.15, eye_cy, 1.55, 0.8, 238)
+    _ellipse(d, eye_cx + 0.55, eye_cy, 0.62, 0.5, 28)
     if k % N_FRAMES == 5:
         _line(d, [(eye_cx - 1.9, eye_cy), (eye_cx + 1.9, eye_cy)], 1.1, 18)
     # cheek scale shading
-    _line(d, [(hx + 3.5, hy + 0.4), (hx + 6.5, hy + 1.1)], 0.55, 115)
-    _line(d, [(hx + 4.2, hy + 1.6), (hx + 7.2, hy + 2.2)], 0.5, 115)
+    _line(d, [(hx + 3.5, hy + 0.4), (hx + 6.5, hy + 1.1)], 0.65, 85)
+    _line(d, [(hx + 4.2, hy + 1.6), (hx + 7.2, hy + 2.2)], 0.6, 85)
     # nostril + snout bridge
-    _ellipse(d, hx + 19.6, hy - 1.0, 0.65, 0.42, 45)
-    _line(d, [(hx + 10.0, hy - 3.0), (hx + 19.0, hy - 1.3)], 0.7, 115)
-    _line(d, [(hx + 11.0, hy - 2.0), (hx + 18.0, hy - 0.7)], 0.55, 105)
+    _ellipse(d, hx + 19.6, hy - 1.0, 0.65, 0.42, 40)
+    _line(d, [(hx + 10.0, hy - 3.0), (hx + 15.0, hy - 2.2), (hx + 20.5, hy - 1.2)], 0.7, 68)
+    _line(d, [(hx + 11.0, hy - 2.0), (hx + 18.0, hy - 0.7)], 0.55, 85)
+    _line(d, [(hx + 18.4, hy - 1.9), (hx + 20.9, hy - 1.1), (hx + 20.2, hy - 0.25)], 0.6, 70)
+    _line(d, [(hx + 21.9, hy + 0.65), (hx + 15.0, hy + 1.45), (hx + 9.0, hy + 1.65), (hx + 4.0, hy + 1.5)], 0.75, 55)
+    _line(d, [(hx + 3.0, hy + 3.2), (hx + 10.0, hy + 3.9), (hx + 17.5, hy + 3.4)], 0.6, 90)
     # teeth: wide-based upper teeth, big front fangs, lower fangs
     for tx, tl in [(hx + 10.0, 1.1), (hx + 12.6, 1.25), (hx + 15.2, 1.4)]:
         _poly(d, [(tx, hy + 0.55), (tx + tl * 0.55, hy + 0.55 + tl), (tx + tl + 0.3, hy + 0.6)], 255)
@@ -186,9 +191,9 @@ def render_frame(k):
     _ribbon(d, [(hx + 4.2, hy - 5.6), (hx + 2.2, hy - 8.8)], 1.35, 232)
     _ribbon(d, [(hx + 0.6, hy - 7.3), (hx - 2.2, hy - 10.4)], 1.35, 232)
     # thick flowing barbels (filled ribbons), rooted inside the snout and chin
-    _ribbon(d, [(hx + 18.0, hy - 0.8), (hx + 11.0, hy - 2.6 + sw1), (hx + 2.0, hy - 1.8 + sw2), (hx - 8.0, hy - 3.4 + sw1)], 1.15, 245)
-    _ribbon(d, [(hx + 16.0, hy + 0.3), (hx + 6.0, hy - 0.5 + sw2), (hx - 4.0, hy - 0.1 + sw1), (hx - 10.0, hy - 1.2 + sw2)], 0.85, 228)
-    _ribbon(d, [(hx + 16.5, hy + 2.2), (hx + 7.0, hy + 4.8 + sw2), (hx - 3.0, hy + 4.2 + sw1), (hx - 10.0, hy + 5.6 + sw2)], 1.0, 230)
+    _ribbon(d, [(hx + 17.5, hy - 1.2), (hx + 12.0, hy - 5.5 + sw1), (hx + 3.0, hy - 9.3 + sw2), (hx - 7.0, hy - 11.6 + sw1)], 1.05, 245)
+    _ribbon(d, [(hx + 15.5, hy + 0.2), (hx + 9.0, hy - 3.5 + sw2), (hx - 1.0, hy - 7.0 + sw1), (hx - 11.0, hy - 9.2 + sw2)], 0.85, 230)
+    _ribbon(d, [(hx + 16.5, hy + 2.2), (hx + 7.0, hy + 4.6 + sw2), (hx - 3.0, hy + 4.4 + sw1), (hx - 10.0, hy + 5.8 + sw2)], 0.95, 225)
     # thick beard strands under the chin
     _ribbon(d, [(hx + 7.5, hy + 4.0), (hx + 0.5, hy + 6.2 + sw2), (hx - 6.5, hy + 5.8 + sw1)], 1.15, 225)
     _ribbon(d, [(hx + 11.0, hy + 3.8), (hx + 4.0, hy + 6.8 + sw1), (hx - 3.5, hy + 7.2 + sw2)], 1.0, 215)
@@ -205,9 +210,15 @@ def render_frame(k):
     val = np.clip(arr * 0.66 + edge * 0.55, 0, 1) ** 0.86
     # preserve crisp face landmarks at cell resolution
     er, ec = int(round(eye_cy)), int(round(eye_cx))
-    if 0 <= er < ROWS and 1 <= ec < COLS - 1:
-        val[er, ec - 1:ec + 2] = 0.0
-        val[min(ROWS - 1, er + 1), ec - 1:ec + 2] = 0.0
+    if 1 <= er < ROWS - 1 and 1 <= ec < COLS - 3:
+        if k % N_FRAMES == 5:
+            val[er, ec - 1:ec + 3] = 0.85
+            val[er + 1, ec - 1:ec + 3] = 0.45
+        else:
+            val[er - 1, ec:ec + 3] = 0.0
+            val[er, ec - 1:ec + 2] = 0.0
+            val[er, ec + 2] = 0.9
+            val[er + 1, ec:ec + 2] = 0.0
     nr, nc = int(round(hy - 1.0)), int(round(hx + 19.6))
     if 0 <= nr < ROWS and 0 <= nc < COLS:
         val[nr, nc] = 0.0
