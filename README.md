@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/retro-terminal.svg" alt="Retro CRT terminal: jean@itmo:~$ whoami → ML Engineer &amp; Neurotechnology Student @ ITMO University; cat focus.txt → NLP, Computer Vision, Diffusion Models, RL &amp; Cognitive Systems, Neurotech &amp; BCI; ./boot --retro → [ OK ] neural interface online — with a spinning orange Claude Code starburst icon" width="100%">
+  <img src="assets/retro-terminal.svg" alt="Retro CRT terminal: jean@itmo:~$ whoami → ML Engineer &amp; Neurotechnology Student @ ITMO University; cat focus.txt → NLP, Computer Vision, Diffusion Models, RL &amp; Cognitive Systems, Neurotech &amp; BCI; ./boot --retro → [ OK ] neural interface online — with a minimal waving assistant mascot" width="100%">
 </p>
 
 ## 🔍 Focus Areas
