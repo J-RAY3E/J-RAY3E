@@ -6,10 +6,10 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-COLS, ROWS = 196, 30
+COLS, ROWS = 232, 30
 RAMP = " .:-=+*#%@"
 N_FRAMES = 10
-X_TAIL, X_HEAD = 4.0, 162.0
+X_TAIL, X_HEAD = 40.0, 198.0
 BODY_SPAN = X_HEAD - X_TAIL
 PREVIEW = Path('/tmp/opencode/design/dragon_fly_preview.png')
 
@@ -154,24 +154,38 @@ def render_frame(k):
         bx, by = x + nx * w * 0.95, y + ny * w * 0.95
         sway = 0.4 * math.sin(ph * 2 + t * 12)
         _poly(d, [(bx - 0.85, by - 0.35), (bx + 0.95, by - 0.2), (bx - 1.7 + sway, by + 1.15)], 205)
-    tipx, tipy = _body_pt(0.015, ph)
-    _poly(d, [(tipx + 1.2, tipy - 1.3), (tipx - 2.6, tipy + 0.15), (tipx + 1.2, tipy + 1.5)], 218)
+    ox, oy = _body_pt(0.02, ph)
+    tpts = []
+    for frac in np.linspace(0, 1, 22):
+        tpts.append((ox - frac * 37.0, oy + math.sin(frac * 9.0 - ph * 2.0) * 1.7 * frac + frac * 2.6))
+    for i in range(len(tpts) - 1):
+        frac = i / (len(tpts) - 1)
+        _line(d, [tpts[i], tpts[i + 1]], max(0.16, 1.05 * (1 - frac) + 0.22), 235)
+    for fi, (tt, off, lng, droop) in enumerate([(0.05, -1.2, 30.0, -1.5), (0.10, 1.3, 26.0, 2.2), (0.16, -0.9, 21.0, -2.6), (0.22, 1.1, 16.0, 1.6)]):
+        fx, fy = _body_pt(tt, ph)
+        fy += off
+        fpts = []
+        for frac in np.linspace(0, 1, 16):
+            fpts.append((fx - frac * lng, fy + math.sin(frac * 7.0 - ph * 2.0 + fi * 1.3) * 1.3 * frac + frac * droop))
+        for i in range(len(fpts) - 1):
+            frac = i / (len(fpts) - 1)
+            _line(d, [fpts[i], fpts[i + 1]], max(0.14, 0.5 * (1 - frac) + 0.16), 215)
     # ---------------- Shenron legs with claws (no wings) ----------------
     def leg(t0, phase_off, scale, dim):
         bx, by = _body_pt(t0, ph)
-        swing = 1.1 * math.sin(ph + phase_off)
+        swing = 0.7 * math.sin(ph + phase_off)
         hip = (bx, by + thick(t0) * 0.35)
-        knee = (bx - 2.2 * scale + swing * 0.4, hip[1] + 4.2 * scale)
-        ankle = (knee[0] + 6.0 * scale + swing, knee[1] + 2.8 * scale)
-        _ribbon(d, [hip, knee], 2.3 * scale, dim)
-        _ribbon(d, [knee, ankle], 1.75 * scale, dim)
+        knee = (bx - 0.9 * scale + swing * 0.3, hip[1] + 3.0 * scale)
+        ankle = (knee[0] + 2.6 * scale + swing * 0.6, knee[1] + 2.0 * scale)
+        _ribbon(d, [hip, knee], 2.0 * scale, dim)
+        _ribbon(d, [knee, ankle], 1.5 * scale, dim)
         for j in range(3):
-            _ribbon(d, [ankle, (ankle[0] + (4.2 - j * 0.7) * scale + swing * 0.3,
-                                ankle[1] + (2.0 - j * 1.2) * scale)], 1.25 * scale, 255)
-    leg(0.38, 0.0, 1.2, 198)
-    leg(0.45, 0.7, 1.42, 245)
-    leg(0.74, 1.9, 1.15, 198)
-    leg(0.81, 2.6, 1.38, 248)
+            _ribbon(d, [ankle, (ankle[0] + (2.6 - j * 0.45) * scale + swing * 0.2,
+                                ankle[1] + (1.4 - j * 0.8) * scale)], 1.05 * scale, 255)
+    leg(0.38, 0.0, 0.85, 198)
+    leg(0.45, 0.7, 1.0, 245)
+    leg(0.74, 1.9, 0.82, 198)
+    leg(0.81, 2.6, 0.98, 248)
     # ---------------- Shenron head: big attached face, antlers, barbels, mane ----------------
     hx, hy = _body_pt(1.0, ph)
     hx += 2
