@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Long ASCII dragon flying left -> right, with looping wing/body animation."""
+"""Long ASCII Shenron-style dragon flying left -> right, looping body animation (no wings)."""
 from __future__ import annotations
 import math
 from pathlib import Path
@@ -9,7 +9,7 @@ from PIL import Image, ImageDraw, ImageFont
 COLS, ROWS = 156, 26
 RAMP = " .:-=+*#%@"
 N_FRAMES = 10
-X_TAIL, X_HEAD = 4.0, 132.0
+X_TAIL, X_HEAD = 4.0, 126.0
 BODY_SPAN = X_HEAD - X_TAIL
 PREVIEW = Path('/tmp/opencode/design/dragon_fly_preview.png')
 
@@ -24,6 +24,23 @@ def _line(draw, pts, width, fill=255):
     draw.line([(int(x * SX), int(y * SY)) for x, y in pts], fill=fill, width=max(1, int(width * SX)), joint='curve')
 
 
+def _ribbon(draw, pts, width, fill=255):
+    """Solid filled ribbon along a polyline (uniform thickness, no dotted lines)."""
+    left, right = [], []
+    for i, (x, y) in enumerate(pts):
+        if i == 0:
+            dx, dy = pts[1][0] - x, pts[1][1] - y
+        elif i == len(pts) - 1:
+            dx, dy = x - pts[i - 1][0], y - pts[i - 1][1]
+        else:
+            dx, dy = pts[i + 1][0] - pts[i - 1][0], pts[i + 1][1] - pts[i - 1][1]
+        ln = math.hypot(dx, dy) or 1
+        nx, ny = -dy / ln, dx / ln
+        left.append((x + nx * width / 2, y + ny * width / 2))
+        right.append((x - nx * width / 2, y - ny * width / 2))
+    draw.polygon([(int(x * SX), int(y * SY)) for x, y in left + right[::-1]], fill=fill)
+
+
 def _ellipse(draw, cx, cy, rx, ry, fill=255):
     draw.ellipse([(int((cx - rx) * SX), int((cy - ry) * SY)), (int((cx + rx) * SX), int((cy + ry) * SY))], fill=fill)
 
@@ -32,8 +49,8 @@ def _body_pt(t, ph):
     """Centre line from tail (t=0, x=4) to neck (t=1, x=132)."""
     x = X_TAIL + t * BODY_SPAN
     # long serpentine wave, tail sways more
-    amp = 1.15 + 1.65 * math.sin(math.pi * min(1, t * 1.35))
-    y = 14.6 - 2.4 * t + amp * math.sin(t * math.pi * 4.0 + ph + 0.5) + 1.0 * (1 - t) * math.sin(ph * 2 + t * 10)
+    amp = 0.9 + 1.15 * math.sin(math.pi * min(1, t * 1.35))
+    y = 13.9 - 2.2 * t + amp * math.sin(t * math.pi * 3.2 + ph + 0.5) + 0.8 * (1 - t) * math.sin(ph * 2 + t * 10)
     return x, y
 
 
@@ -46,12 +63,12 @@ def render_frame(k):
     ts = np.linspace(0, 1, 140)
     pts = [_body_pt(t, ph) for t in ts]
     def thick(t):
-        # tail tip thin, swells through body, slimmer neck
+        # uniform thick body: tail tapers in, torso stays full, neck barely slims
         if t < 0.25:
-            return 0.25 + 1.75 * (t / 0.25) ** 0.8
+            return 0.8 + 1.8 * (t / 0.25) ** 0.8
         if t < 0.88:
-            return 2.0 + 0.75 * math.sin((t - 0.25) / 0.63 * math.pi)
-        return 2.1 - 0.7 * ((t - 0.88) / 0.12)
+            return 2.6 + 0.85 * math.sin((t - 0.25) / 0.63 * math.pi)
+        return 2.75 - 0.55 * ((t - 0.88) / 0.12)
     left, right = [], []
     for t, (x, y) in zip(ts, pts):
         x2, y2 = _body_pt(min(1, t + 0.01), ph)
@@ -62,20 +79,20 @@ def render_frame(k):
         left.append((x + nx * w, y + ny * w))
         right.append((x - nx * w, y - ny * w))
     body = left + right[::-1]
-    _poly(d, body, 165)
-    # dorsal spines along top (dorsal = one side of centreline)
-    for t in np.linspace(0.20, 0.87, 36):
+    _poly(d, body, 188)
+    # dorsal mane: flowing crest tufts swept back along the spine
+    for idx, t in enumerate(np.linspace(0.16, 0.94, 30)):
         x, y = _body_pt(t, ph)
-        x2, y2 = _body_pt(t + 0.01, ph)
+        x2, y2 = _body_pt(min(1, t + 0.01), ph)
         dx, dy = x2 - x, y2 - y
         ln = math.hypot(dx, dy) or 1
         nx, ny = -dy / ln, dx / ln
-        # choose upward normal
         if ny > 0: nx, ny = -nx, -ny
-        w = thick(t)
-        bx, by = x + nx * w, y + ny * w
-        h = 1.0 + 0.9 * math.sin(t * 30 + ph * 1.0)
-        _poly(d, [(bx - 0.9, by + 0.2), (bx + 0.1 + 1.0 * (t - 0.5), by - h), (bx + 0.9, by + 0.2)], 240)
+        bx, by = x + nx * thick(t), y + ny * thick(t)
+        grow = 0.45 + 0.85 * math.sin(math.pi * min(1, max(0, (t - 0.12) / 0.82)))
+        h = (0.8 + 1.25 * grow) * (0.78 + 0.32 * math.sin(idx * 1.7 + ph * 2.0))
+        sway = 0.5 * math.sin(ph * 2 + t * 9)
+        _poly(d, [(bx - 1.8, by + 1.3), (bx - 2.6 + sway, by - h), (bx + 1.5, by + 1.1), (bx - 0.6, by - h * 0.4)], 192)
     # belly bands (dark arcs)
     for t in np.linspace(0.26, 0.85, 18):
         x, y = _body_pt(t, ph)
@@ -86,7 +103,7 @@ def render_frame(k):
         if ny < 0: nx, ny = -nx, -ny
         w = thick(t)
         ox, oy = x + nx * w * .82, y + ny * w * .82
-        _line(d, [(ox - 0.55 * nx, oy - 0.55 * ny), (x + nx * w * .2, y + ny * w * .2)], 0.45, 110)
+        _line(d, [(ox - 0.55 * nx, oy - 0.55 * ny), (x + nx * w * .18, y + ny * w * .18)], 0.4, 125)
     # scales: small dark dashes on upper body
     for i, t in enumerate(np.linspace(0.10, 0.84, 56)):
         x, y = _body_pt(t, ph)
@@ -97,73 +114,85 @@ def render_frame(k):
         if ny > 0: nx, ny = -nx, -ny
         off = 0.55 * math.sin(i * 2.3)
         sx, sy = x + nx * (thick(t) * 0.35 + 0.5) + dx / ln * off, y + ny * (thick(t) * 0.35 + 0.5) + dy / ln * off
-        _line(d, [(sx, sy), (sx + 0.8 * dx / ln + 0.25 * nx, sy + 0.8 * dy / ln + 0.25 * ny)], 0.32, 90)
-    # ---------------- near wing (bright, bat-like) ----------------
-    sh = _body_pt(0.54, ph)
-    wrist_y = sh[1] - 9.0 - 4.3 * flap
-    wrist_x = sh[0] + 10
-    _line(d, [(sh[0] - 1, sh[1] - 0.6), (sh[0] + 5.0, sh[1] - 6.5 - 1.2 * flap), (wrist_x, wrist_y)], 1.6, 255)
-    # wing fingers + scalloped membrane
-    fingers = [
-        (wrist_x - 3, wrist_y + 10.5 - 1.2 * flap),
-        (wrist_x - 8, wrist_y + 11.8 - 1.0 * flap),
-        (wrist_x - 13, wrist_y + 9.2 - 0.7 * flap),
-    ]
-    # membrane between arm and fingers as several triangles with scalloped edges
-    mem = [(sh[0] - 1, sh[1] - 0.6), (sh[0] + 5.0, sh[1] - 6.5 - 1.2 * flap), (wrist_x, wrist_y), fingers[0], fingers[1], fingers[2]]
-    _poly(d, mem, 105)
-    # scalloped cut-outs / veins
-    for fi, (fx, fy) in enumerate(fingers):
-        _line(d, [(wrist_x, wrist_y), (fx, fy)], 1.05, 255)
-        _poly(d, [(wrist_x - 2.2, wrist_y + 1.0), (fx + 2.8, fy + 1.3), (fx, fy)], 60)
-    # leading arm highlight + claw at wrist
-    _line(d, [(wrist_x, wrist_y), (wrist_x + 2.2, wrist_y - 1.8)], 0.9, 255)
-    _poly(d, [(wrist_x + 2.2, wrist_y - 1.8), (wrist_x + 3.4, wrist_y - 3.4), (wrist_x + 1.0, wrist_y - 2.6)], 255)
-    # trailing edge arcs from fingers to body
-    base = _body_pt(0.68, ph)
-    _line(d, [(fingers[2][0], fingers[2][1]), (base[0] - 4, base[1] - 0.5), (sh[0] + 5, sh[1] - 0.8)], 0.9, 255)
-    # ---------------- tucked legs / claws ----------------
-    for leg_t, dy, s in [(0.72, 2.2, 1.0), (0.79, 2.4, .9)]:
-        lp = _body_pt(leg_t, ph)
-        lx, ly = lp[0], lp[1] + dy
-        _line(d, [(lx, ly), (lx + 2.5 * s, ly + 3.2 * s)], 1.0, 240)
+        _line(d, [(sx, sy), (sx + 0.8 * dx / ln + 0.25 * nx, sy + 0.8 * dy / ln + 0.25 * ny)], 0.3, 132)
+    # ---------------- Shenron legs with claws (no wings) ----------------
+    def leg(t0, phase_off, scale, dim):
+        bx, by = _body_pt(t0, ph)
+        swing = 0.85 * math.sin(ph + phase_off)
+        hip = (bx, by + thick(t0) * 0.35)
+        knee = (bx - 1.6 * scale + swing * 0.4, hip[1] + 2.6 * scale)
+        ankle = (knee[0] + 4.2 * scale + swing, knee[1] + 1.9 * scale)
+        _ribbon(d, [hip, knee, ankle], 1.7 * scale, dim)
         for j in range(3):
-            _line(d, [(lx + 2.5 * s, ly + 3.2 * s), (lx + (3.4 + j * 0.9) * s, ly + (4.7 - 0.1 * j) * s + (j - 1) * 0.5)], 0.65, 255)
-    # ---------------- head (right side, looking right) ----------------
+            _ribbon(d, [ankle, (ankle[0] + (3.2 - j * 0.5) * scale, ankle[1] + (1.5 - j * 0.8) * scale)], 1.05 * scale, 255)
+    leg(0.38, 0.0, 0.78, 198)
+    leg(0.44, 0.7, 0.9, 242)
+    leg(0.74, 1.9, 0.75, 198)
+    leg(0.80, 2.6, 0.86, 245)
+    # ---------------- Shenron head: big attached face, antlers, barbels, mane ----------------
     hx, hy = _body_pt(1.0, ph)
     hx += 2
     bob = 0.35 * math.sin(ph + 0.7)
     hy += bob
-    # neck join
-    _ellipse(d, hx, hy, 4.0, 2.7, 180)
-    # skull + upper jaw
-    _poly(d, [(hx - 1.0, hy - 2.0), (hx + 3.5, hy - 3.4), (hx + 7.5, hy - 2.6), (hx + 11.5, hy - 1.5), (hx + 13.4, hy - 0.4), (hx + 11.8, hy + 0.3), (hx + 6.0, hy + 0.6), (hx + 1.5, hy + 1.0)], 255)
-    # lower jaw slightly open
-    _poly(d, [(hx + 1.8, hy + 1.3), (hx + 6.0, hy + 1.7), (hx + 10.7, hy + 2.3), (hx + 9.2, hy + 3.2), (hx + 5.2, hy + 3.3), (hx + 1.0, hy + 2.4)], 235)
-    # teeth
-    for tx in (hx + 7.6, hx + 9.2, hx + 10.6):
-        _poly(d, [(tx, hy + 0.45), (tx + 0.55, hy + 1.05), (tx + 1.0, hy + 0.5)], 255)
-        _poly(d, [(tx, hy + 2.3), (tx + 0.5, hy + 1.8), (tx + 0.95, hy + 2.35)], 255)
-    # tongue forked
-    if k in (2, 3, 4, 5, 6):
-        tg = min(1.0, abs(flap))
-        _line(d, [(hx + 9.5, hy + 2.0), (hx + 14.5 + 2.2 * tg, hy + 2.9), (hx + 16.0 + 2.2 * tg, hy + 2.2)], 0.75, 255)
-        _line(d, [(hx + 14.5 + 2.2 * tg, hy + 2.9), (hx + 16.0 + 2.2 * tg, hy + 3.7)], 0.75, 255)
-    # horns sweeping back-left
-    _line(d, [(hx + 2.5, hy - 2.6), (hx - 1.0, hy - 5.2), (hx - 5.5, hy - 6.0)], 1.35, 255)
-    _line(d, [(hx + 4.2, hy - 2.9), (hx + 1.2, hy - 5.8), (hx - 1.5, hy - 7.0)], 1.0, 235)
-    # cheek frill / crest
-    _poly(d, [(hx + 0.8, hy - 1.6), (hx - 3.8, hy - 2.7), (hx - 1.4, hy - 0.8), (hx - 4.4, hy + 0.1), (hx - 0.2, hy + 1.3)], 230)
-    # eye: bright ring with dark slit
-    _ellipse(d, hx + 4.6, hy - 1.2, 1.35, 0.86, 38)
-    _ellipse(d, hx + 4.6, hy - 1.2, 0.85, 0.55, 255)
+    sw1 = 0.8 * math.sin(ph * 1.5 + 0.4)
+    sw2 = 0.7 * math.sin(ph * 1.5 + 1.8)
+    # solid mane fan behind the skull (fully attached, no floating tufts)
+    _poly(d, [(hx + 3.0, hy - 4.6), (hx - 6.0, hy - 5.4), (hx - 8.5, hy - 1.0), (hx - 7.0, hy + 3.5), (hx + 1.0, hy + 4.6), (hx + 4.0, hy + 1.0)], 208)
+    for j, (tx0, ty0, tx1, ty1) in enumerate([(-4.5, -5.0, -10.5, -6.8), (-7.5, -3.2, -12.5, -3.4), (-8.0, -0.4, -12.8, 0.2), (-6.0, 2.4, -11.0, 3.8)]):
+        sway = 0.6 * math.sin(ph * 2 + j * 1.4)
+        _poly(d, [(hx + tx0, hy + ty0), (hx + tx1, hy + ty1 + sway), (hx + tx0 + 1.5, hy + ty0 + 1.6)], 222)
+    # ear fin attached behind the jaw
+    _poly(d, [(hx + 2.0, hy - 1.0), (hx - 5.0, hy - 3.0), (hx - 2.5, hy + 0.5), (hx - 5.5, hy + 2.6), (hx + 1.5, hy + 2.2)], 205)
+    # neck join overlapping the body end
+    _ellipse(d, hx, hy, 5.0, 3.4, 192)
+    # skull + elongated snout (bigger face)
+    _poly(d, [(hx - 2.5, hy - 2.6), (hx + 2.0, hy - 4.2), (hx + 8.0, hy - 3.8), (hx + 14.0, hy - 2.8), (hx + 20.0, hy - 1.4), (hx + 22.5, hy - 0.2), (hx + 19.5, hy + 0.6), (hx + 10.0, hy + 0.9), (hx + 3.0, hy + 1.2), (hx - 1.5, hy + 0.7)], 252)
+    # lower jaw, open
+    _poly(d, [(hx + 0.5, hy + 1.4), (hx + 7.0, hy + 1.9), (hx + 14.0, hy + 2.3), (hx + 19.8, hy + 3.0), (hx + 17.8, hy + 4.2), (hx + 9.0, hy + 4.4), (hx + 2.0, hy + 3.4)], 234)
+    # fierce brow ridge + brow spike
+    _poly(d, [(hx + 3.4, hy - 3.6), (hx + 9.6, hy - 2.4), (hx + 8.4, hy - 1.2), (hx + 3.8, hy - 1.9)], 150)
+    _line(d, [(hx + 4.2, hy - 3.3), (hx + 1.6, hy - 5.8)], 1.1, 248)
+    # eye: large dark socket, bright iris, slit pupil (carved wider at cell resolution)
+    eye_cx, eye_cy = hx + 6.6, hy - 1.5
+    _ellipse(d, eye_cx, eye_cy, 2.0, 1.05, 35)
+    _ellipse(d, eye_cx, eye_cy, 1.25, 0.65, 255)
     if k % N_FRAMES == 5:
-        _line(d, [(hx + 3.3, hy - 1.2), (hx + 5.9, hy - 1.2)], 0.9, 20)
-    # nostril hint
-    _ellipse(d, hx + 11.2, hy - 1.0, 0.45, 0.32, 50)
-    # whiskers
-    _line(d, [(hx + 9.6, hy + 0.1), (hx + 14.0, hy - 1.6), (hx + 16.5, hy - 0.8)], 0.5, 230)
-    _line(d, [(hx + 8.4, hy + 2.9), (hx + 12.5, hy + 4.1), (hx + 14.6, hy + 3.2)], 0.45, 200)
+        _line(d, [(eye_cx - 1.9, eye_cy), (eye_cx + 1.9, eye_cy)], 1.1, 18)
+    # cheek scale shading
+    _line(d, [(hx + 3.5, hy + 0.4), (hx + 6.5, hy + 1.1)], 0.55, 115)
+    _line(d, [(hx + 4.2, hy + 1.6), (hx + 7.2, hy + 2.2)], 0.5, 115)
+    # nostril + snout bridge
+    _ellipse(d, hx + 19.6, hy - 1.0, 0.65, 0.42, 45)
+    _line(d, [(hx + 10.0, hy - 3.0), (hx + 19.0, hy - 1.3)], 0.7, 115)
+    _line(d, [(hx + 11.0, hy - 2.0), (hx + 18.0, hy - 0.7)], 0.55, 105)
+    # teeth: wide-based upper teeth, big front fangs, lower fangs
+    for tx, tl in [(hx + 10.0, 1.1), (hx + 12.6, 1.25), (hx + 15.2, 1.4)]:
+        _poly(d, [(tx, hy + 0.55), (tx + tl * 0.55, hy + 0.55 + tl), (tx + tl + 0.3, hy + 0.6)], 255)
+    _poly(d, [(hx + 18.2, hy + 0.5), (hx + 19.1, hy + 2.9), (hx + 20.0, hy + 0.6)], 255)
+    for tx in (hx + 13.8, hx + 16.6):
+        _poly(d, [(tx, hy + 2.35), (tx + 0.55, hy + 1.7), (tx + 1.05, hy + 2.4)], 255)
+    # forked tongue (frames 3-6), thick and attached at the mouth
+    mouth_x0, mouth_x1, mouth_y = hx + 9.0, hx + 19.5, hy + 2.0
+    if k in (3, 4, 5, 6):
+        tg = 0.6 + 0.6 * abs(flap)
+        _line(d, [(hx + 17.2, hy + 2.6), (hx + 21.5 + tg, hy + 3.8), (hx + 23.2 + tg, hy + 3.1)], 0.9, 255)
+        _line(d, [(hx + 21.5 + tg, hy + 3.8), (hx + 23.2 + tg, hy + 4.7)], 0.9, 255)
+    # thick solid branched antlers (filled ribbons), bases buried in the skull
+    _ribbon(d, [(hx + 2.5, hy - 2.8), (hx - 2.0, hy - 5.6), (hx - 8.0, hy - 7.2), (hx - 12.5, hy - 7.0)], 2.6, 252)
+    _ribbon(d, [(hx - 0.5, hy - 5.0), (hx - 2.2, hy - 8.2)], 1.6, 248)
+    _ribbon(d, [(hx - 4.8, hy - 6.4), (hx - 7.6, hy - 9.4)], 1.6, 248)
+    _ribbon(d, [(hx - 8.2, hy - 7.1), (hx - 12.8, hy - 8.2)], 1.3, 238)
+    _ribbon(d, [(hx + 6.5, hy - 3.2), (hx + 3.0, hy - 6.2), (hx - 3.0, hy - 8.2), (hx - 7.5, hy - 9.0)], 2.0, 240)
+    _ribbon(d, [(hx + 4.2, hy - 5.6), (hx + 2.2, hy - 8.8)], 1.35, 232)
+    _ribbon(d, [(hx + 0.6, hy - 7.3), (hx - 2.2, hy - 10.4)], 1.35, 232)
+    # thick flowing barbels (filled ribbons), rooted inside the snout and chin
+    _ribbon(d, [(hx + 18.0, hy - 0.8), (hx + 11.0, hy - 2.6 + sw1), (hx + 2.0, hy - 1.8 + sw2), (hx - 8.0, hy - 3.4 + sw1)], 1.15, 245)
+    _ribbon(d, [(hx + 16.0, hy + 0.3), (hx + 6.0, hy - 0.5 + sw2), (hx - 4.0, hy - 0.1 + sw1), (hx - 10.0, hy - 1.2 + sw2)], 0.85, 228)
+    _ribbon(d, [(hx + 16.5, hy + 2.2), (hx + 7.0, hy + 4.8 + sw2), (hx - 3.0, hy + 4.2 + sw1), (hx - 10.0, hy + 5.6 + sw2)], 1.0, 230)
+    # thick beard strands under the chin
+    _ribbon(d, [(hx + 7.5, hy + 4.0), (hx + 0.5, hy + 6.2 + sw2), (hx - 6.5, hy + 5.8 + sw1)], 1.15, 225)
+    _ribbon(d, [(hx + 11.0, hy + 3.8), (hx + 4.0, hy + 6.8 + sw1), (hx - 3.5, hy + 7.2 + sw2)], 1.0, 215)
+    _ribbon(d, [(hx + 4.5, hy + 4.2), (hx - 1.5, hy + 7.4 + sw1), (hx - 8.5, hy + 7.0 + sw2)], 0.95, 205)
     # ---------------- downsample into ASCII ----------------
     hi = np.asarray(img, dtype=np.float32) / 255.0
     arr = hi.reshape(ROWS, SY, COLS, SX).mean(axis=(1, 3))
@@ -175,10 +204,14 @@ def render_frame(k):
     edge = np.clip((cov - blur) * 3.2 + (cov > 0.45) * np.clip(np.asarray(cov_img.filter(ImageFilter.FIND_EDGES), dtype=np.float32) / 255.0, 0, 1) * 0.5, 0, 1)
     val = np.clip(arr * 0.66 + edge * 0.55, 0, 1) ** 0.86
     # preserve crisp face landmarks at cell resolution
-    er, ec = int(round(hy - 1.2)), int(round(hx + 4.6))
-    if 0 <= er < ROWS and 0 <= ec < COLS:
-        val[er, ec] = 0.0
-    mr, mc0, mc1 = int(round(hy + 1.55)), int(round(hx + 6.6)), int(round(hx + 11.6))
+    er, ec = int(round(eye_cy)), int(round(eye_cx))
+    if 0 <= er < ROWS and 1 <= ec < COLS - 1:
+        val[er, ec - 1:ec + 2] = 0.0
+        val[min(ROWS - 1, er + 1), ec - 1:ec + 2] = 0.0
+    nr, nc = int(round(hy - 1.0)), int(round(hx + 19.6))
+    if 0 <= nr < ROWS and 0 <= nc < COLS:
+        val[nr, nc] = 0.0
+    mr, mc0, mc1 = int(round(mouth_y)), int(round(mouth_x0)), int(round(mouth_x1))
     if 0 <= mr < ROWS:
         val[mr, max(0, mc0):min(COLS, mc1)] = 0.0
     out = []
