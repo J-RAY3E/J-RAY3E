@@ -6,10 +6,10 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-COLS, ROWS = 156, 26
+COLS, ROWS = 196, 26
 RAMP = " .:-=+*#%@"
 N_FRAMES = 10
-X_TAIL, X_HEAD = 4.0, 126.0
+X_TAIL, X_HEAD = 4.0, 162.0
 BODY_SPAN = X_HEAD - X_TAIL
 PREVIEW = Path('/tmp/opencode/design/dragon_fly_preview.png')
 
@@ -65,10 +65,10 @@ def render_frame(k):
     def thick(t):
         # extra-thick uniform body: short tail taper, then full torso, neck stays thick
         if t < 0.25:
-            return 0.9 + 2.1 * (t / 0.25) ** 0.8
+            return 1.1 + 2.5 * (t / 0.25) ** 0.8
         if t < 0.88:
-            return 3.0 + 0.85 * math.sin((t - 0.25) / 0.63 * math.pi)
-        return 3.15 - 0.6 * ((t - 0.88) / 0.12)
+            return 3.6 + 0.9 * math.sin((t - 0.25) / 0.63 * math.pi)
+        return 3.75 - 0.7 * ((t - 0.88) / 0.12)
     left, right = [], []
     for t, (x, y) in zip(ts, pts):
         x2, y2 = _body_pt(min(1, t + 0.01), ph)
@@ -93,6 +93,20 @@ def render_frame(k):
         h = (0.8 + 1.25 * grow) * (0.78 + 0.32 * math.sin(idx * 1.7 + ph * 2.0))
         sway = 0.5 * math.sin(ph * 2 + t * 9)
         _poly(d, [(bx - 1.8, by + 1.3), (bx - 2.6 + sway, by - h), (bx + 1.5, by + 1.1), (bx - 0.6, by - h * 0.4)], 192)
+    # pale segmented belly strip along the underside (sparser ink, dense separators after)
+    b_left, b_right = [], []
+    for t in np.linspace(0.28, 0.96, 46):
+        x, y = _body_pt(t, ph)
+        x2, y2 = _body_pt(min(1, t + 0.01), ph)
+        dx, dy = x2 - x, y2 - y
+        ln = math.hypot(dx, dy) or 1
+        nx, ny = dy / ln, -dx / ln
+        if ny < 0: nx, ny = -nx, -ny
+        w = thick(t)
+        cxp, cyp = x + nx * w * 0.48, y + ny * w * 0.48
+        b_left.append((cxp - nx * w * 0.34, cyp - ny * w * 0.34))
+        b_right.append((cxp + nx * w * 0.34, cyp + ny * w * 0.34))
+    _poly(d, b_left + b_right[::-1], 95)
     # belly bands (dark arcs)
     for t in np.linspace(0.26, 0.85, 18):
         x, y = _body_pt(t, ph)
@@ -103,7 +117,7 @@ def render_frame(k):
         if ny < 0: nx, ny = -nx, -ny
         w = thick(t)
         ox, oy = x + nx * w * .82, y + ny * w * .82
-        _line(d, [(ox - 0.55 * nx, oy - 0.55 * ny), (x + nx * w * .18, y + ny * w * .18)], 0.4, 125)
+        _line(d, [(ox - 0.55 * nx, oy - 0.55 * ny), (x + nx * w * .18, y + ny * w * .18)], 0.5, 205)
     # scales: small dark dashes on upper body
     for i, t in enumerate(np.linspace(0.10, 0.84, 56)):
         x, y = _body_pt(t, ph)
@@ -137,18 +151,18 @@ def render_frame(k):
     sw1 = 0.8 * math.sin(ph * 1.5 + 0.4)
     sw2 = 0.7 * math.sin(ph * 1.5 + 1.8)
     # solid mane fan behind the skull (fully attached, no floating tufts)
-    _poly(d, [(hx + 3.0, hy - 4.6), (hx - 6.0, hy - 5.4), (hx - 8.5, hy - 1.0), (hx - 7.0, hy + 3.5), (hx + 1.0, hy + 4.6), (hx + 4.0, hy + 1.0)], 208)
+    _poly(d, [(hx + 3.0, hy - 4.6), (hx - 6.0, hy - 5.4), (hx - 8.5, hy - 1.0), (hx - 7.0, hy + 3.5), (hx + 1.0, hy + 4.6), (hx + 4.0, hy + 1.0)], 170)
     for j, (tx0, ty0, tx1, ty1) in enumerate([(-4.5, -5.0, -10.5, -6.8), (-7.5, -3.2, -12.5, -3.4), (-8.0, -0.4, -12.8, 0.2), (-6.0, 2.4, -11.0, 3.8)]):
         sway = 0.6 * math.sin(ph * 2 + j * 1.4)
-        _poly(d, [(hx + tx0, hy + ty0), (hx + tx1, hy + ty1 + sway), (hx + tx0 + 1.5, hy + ty0 + 1.6)], 222)
+        _poly(d, [(hx + tx0, hy + ty0), (hx + tx1, hy + ty1 + sway), (hx + tx0 + 1.5, hy + ty0 + 1.6)], 190)
     # ear fin attached behind the jaw
     _poly(d, [(hx + 2.0, hy - 1.0), (hx - 5.0, hy - 3.0), (hx - 2.5, hy + 0.5), (hx - 5.5, hy + 2.6), (hx + 1.5, hy + 2.2)], 205)
     # neck join overlapping the body end
     _ellipse(d, hx, hy, 5.0, 3.4, 192)
     # skull + elongated snout (bigger face)
-    _poly(d, [(hx - 2.5, hy - 2.6), (hx + 2.0, hy - 4.2), (hx + 8.0, hy - 3.8), (hx + 14.0, hy - 2.8), (hx + 20.0, hy - 1.4), (hx + 22.5, hy - 0.2), (hx + 19.5, hy + 0.6), (hx + 10.0, hy + 0.9), (hx + 3.0, hy + 1.2), (hx - 1.5, hy + 0.7)], 215)
+    _poly(d, [(hx - 2.5, hy - 2.6), (hx + 2.0, hy - 4.2), (hx + 8.0, hy - 3.8), (hx + 14.0, hy - 2.8), (hx + 20.0, hy - 2.0), (hx + 23.0, hy - 0.6), (hx + 19.5, hy + 0.9), (hx + 10.0, hy + 0.9), (hx + 3.0, hy + 1.2), (hx - 1.5, hy + 0.7)], 215)
     # lower jaw, open
-    _poly(d, [(hx + 0.5, hy + 1.4), (hx + 7.0, hy + 1.9), (hx + 14.0, hy + 2.3), (hx + 19.8, hy + 3.0), (hx + 17.8, hy + 4.2), (hx + 9.0, hy + 4.4), (hx + 2.0, hy + 3.4)], 205)
+    _poly(d, [(hx + 0.5, hy + 1.4), (hx + 7.0, hy + 1.9), (hx + 14.0, hy + 2.3), (hx + 19.8, hy + 3.0), (hx + 17.8, hy + 4.2), (hx + 9.0, hy + 4.4), (hx + 2.0, hy + 3.4)], 120)
     # fierce brow ridge + brow spike
     _poly(d, [(hx + 3.4, hy - 3.6), (hx + 9.6, hy - 2.4), (hx + 8.4, hy - 1.2), (hx + 3.8, hy - 1.9)], 150)
     _line(d, [(hx + 3.2, hy - 3.4), (hx + 6.5, hy - 2.8), (hx + 9.8, hy - 2.1)], 0.8, 60)
@@ -168,7 +182,7 @@ def render_frame(k):
     _line(d, [(hx + 10.0, hy - 3.0), (hx + 15.0, hy - 2.2), (hx + 20.5, hy - 1.2)], 0.7, 68)
     _line(d, [(hx + 11.0, hy - 2.0), (hx + 18.0, hy - 0.7)], 0.55, 85)
     _line(d, [(hx + 18.4, hy - 1.9), (hx + 20.9, hy - 1.1), (hx + 20.2, hy - 0.25)], 0.6, 70)
-    _line(d, [(hx + 21.9, hy + 0.65), (hx + 15.0, hy + 1.45), (hx + 9.0, hy + 1.65), (hx + 4.0, hy + 1.5)], 0.75, 55)
+    _line(d, [(hx + 22.6, hy + 1.0), (hx + 15.0, hy + 1.9), (hx + 8.0, hy + 2.1), (hx + 3.5, hy + 1.8)], 0.8, 55)
     _line(d, [(hx + 3.0, hy + 3.2), (hx + 10.0, hy + 3.9), (hx + 17.5, hy + 3.4)], 0.6, 90)
     # teeth: wide-based upper teeth, big front fangs, lower fangs
     for tx, tl in [(hx + 10.0, 1.1), (hx + 12.6, 1.25), (hx + 15.2, 1.4)]:
@@ -182,18 +196,18 @@ def render_frame(k):
         tg = 0.6 + 0.6 * abs(flap)
         _line(d, [(hx + 17.2, hy + 2.6), (hx + 21.5 + tg, hy + 3.8), (hx + 23.2 + tg, hy + 3.1)], 0.9, 255)
         _line(d, [(hx + 21.5 + tg, hy + 3.8), (hx + 23.2 + tg, hy + 4.7)], 0.9, 255)
-    # thick solid branched antlers (filled ribbons), bases buried in the skull
-    _ribbon(d, [(hx + 2.5, hy - 2.8), (hx - 2.0, hy - 5.6), (hx - 8.0, hy - 7.2), (hx - 12.5, hy - 7.0)], 2.6, 252)
-    _ribbon(d, [(hx - 0.5, hy - 5.0), (hx - 2.2, hy - 8.2)], 1.6, 248)
-    _ribbon(d, [(hx - 4.8, hy - 6.4), (hx - 7.6, hy - 9.4)], 1.6, 248)
-    _ribbon(d, [(hx - 8.2, hy - 7.1), (hx - 12.8, hy - 8.2)], 1.3, 238)
-    _ribbon(d, [(hx + 6.5, hy - 3.2), (hx + 3.0, hy - 6.2), (hx - 3.0, hy - 8.2), (hx - 7.5, hy - 9.0)], 2.0, 240)
-    _ribbon(d, [(hx + 4.2, hy - 5.6), (hx + 2.2, hy - 8.8)], 1.35, 232)
-    _ribbon(d, [(hx + 0.6, hy - 7.3), (hx - 2.2, hy - 10.4)], 1.35, 232)
+    # upward branching antlers like the reference, bases buried in the skull
+    _ribbon(d, [(hx + 4.5, hy - 3.4), (hx + 2.2, hy - 7.4), (hx - 1.2, hy - 11.2)], 2.0, 252)
+    _ribbon(d, [(hx + 3.1, hy - 6.6), (hx + 0.1, hy - 9.6)], 1.25, 248)
+    _ribbon(d, [(hx + 1.6, hy - 9.0), (hx - 2.6, hy - 11.4)], 1.15, 240)
+    _ribbon(d, [(hx + 3.4, hy - 7.2), (hx + 6.2, hy - 10.2)], 1.15, 240)
+    _ribbon(d, [(hx + 7.2, hy - 3.7), (hx + 5.2, hy - 7.8), (hx + 3.0, hy - 11.6)], 1.6, 240)
+    _ribbon(d, [(hx + 5.6, hy - 7.0), (hx + 3.4, hy - 10.0)], 1.05, 232)
+    _ribbon(d, [(hx + 6.6, hy - 6.2), (hx + 9.0, hy - 8.8)], 1.0, 232)
     # thick flowing barbels (filled ribbons), rooted inside the snout and chin
-    _ribbon(d, [(hx + 17.5, hy - 1.2), (hx + 12.0, hy - 5.5 + sw1), (hx + 3.0, hy - 9.3 + sw2), (hx - 7.0, hy - 11.6 + sw1)], 1.05, 245)
-    _ribbon(d, [(hx + 15.5, hy + 0.2), (hx + 9.0, hy - 3.5 + sw2), (hx - 1.0, hy - 7.0 + sw1), (hx - 11.0, hy - 9.2 + sw2)], 0.85, 230)
-    _ribbon(d, [(hx + 16.5, hy + 2.2), (hx + 7.0, hy + 4.6 + sw2), (hx - 3.0, hy + 4.4 + sw1), (hx - 10.0, hy + 5.8 + sw2)], 0.95, 225)
+    _ribbon(d, [(hx + 17.5, hy - 1.2), (hx + 11.0, hy - 6.0 + sw1), (hx + 1.0, hy - 10.4 + sw2), (hx - 9.0, hy - 12.6 + sw1)], 0.65, 245)
+    _ribbon(d, [(hx + 15.5, hy + 0.2), (hx + 8.0, hy - 4.5 + sw2), (hx - 2.0, hy - 8.6 + sw1), (hx - 12.0, hy - 11.0 + sw2)], 0.55, 232)
+    _ribbon(d, [(hx + 16.5, hy + 2.2), (hx + 7.0, hy + 4.6 + sw2), (hx - 3.0, hy + 4.4 + sw1), (hx - 10.0, hy + 5.8 + sw2)], 0.6, 225)
     # thick beard strands under the chin
     _ribbon(d, [(hx + 7.5, hy + 4.0), (hx + 0.5, hy + 6.2 + sw2), (hx - 6.5, hy + 5.8 + sw1)], 1.15, 225)
     _ribbon(d, [(hx + 11.0, hy + 3.8), (hx + 4.0, hy + 6.8 + sw1), (hx - 3.5, hy + 7.2 + sw2)], 1.0, 215)
@@ -215,10 +229,10 @@ def render_frame(k):
             val[er, ec - 1:ec + 3] = 0.85
             val[er + 1, ec - 1:ec + 3] = 0.45
         else:
-            val[er - 1, ec:ec + 3] = 0.0
-            val[er, ec - 1:ec + 2] = 0.0
+            val[er - 1, ec + 1:ec + 4] = 0.0
+            val[er, ec:ec + 2] = 0.0
             val[er, ec + 2] = 0.9
-            val[er + 1, ec:ec + 2] = 0.0
+            val[er + 1, ec - 1:ec + 1] = 0.0
     nr, nc = int(round(hy - 1.0)), int(round(hx + 19.6))
     if 0 <= nr < ROWS and 0 <= nc < COLS:
         val[nr, nc] = 0.0
